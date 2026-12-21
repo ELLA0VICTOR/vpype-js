@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Document } from "../../src/model/document";
 import { LineCollection } from "../../src/model/line-collection";
 import { layout } from "../../src/ops/docops";
+import type { PageSize } from "../../src/types";
 
 function offsetDrawing(): Document {
   return new Document({ lineCollection: new LineCollection([[12, 18, 42, 58]]) });
@@ -42,6 +43,34 @@ describe("layout", () => {
     expect(layout(doc, [0, 0])).toBe(doc);
     expect(doc.pageSize).toEqual([60, 100]);
     expect(doc.bounds()).toBeNull();
+  });
+
+  it.each<{ size: PageSize; landscape: boolean }>([
+    { size: [0, 120], landscape: false },
+    { size: [100, 0], landscape: true },
+  ])("keeps page size $size when only one dimension is zero", ({ size, landscape }) => {
+    const doc = offsetDrawing();
+
+    layout(doc, size, { landscape });
+
+    expect(doc.pageSize).toEqual(size);
+  });
+
+  it("centers offset geometry by default without scaling", () => {
+    const doc = offsetDrawing();
+
+    layout(doc, [100, 120]);
+
+    // A 30 by 40 px drawing leaves equal gaps of 35 px horizontally and 40 px vertically.
+    expect(doc.bounds()).toEqual([35, 40, 65, 80]);
+  });
+
+  it("aligns offset geometry to the left and top edges without scaling", () => {
+    const doc = offsetDrawing();
+
+    layout(doc, [100, 120], { align: "left", valign: "top" });
+
+    expect(doc.bounds()).toEqual([0, 0, 30, 40]);
   });
 
   it("aligns offset geometry to the right and bottom edges without scaling", () => {
