@@ -32,6 +32,31 @@ describe("lswap", () => {
     );
   });
 
+  it("rejects a missing second layer before drawing swap probabilities", () => {
+    const doc = makeDocument();
+    setSeed(42);
+    const expectedNextDraw = random();
+    setSeed(42);
+
+    expect(() => lswap(doc, 2, 29, { prob: 0.5 })).toThrow(
+      new Error("layer 29 does not exist")
+    );
+    expect(random()).toBe(expectedNextDraw);
+  });
+
+  it("swaps paths but keeps metadata on the original layers with noProp", () => {
+    const doc = makeDocument();
+    doc.layer(2).setProperty("vp_name", "first");
+    doc.layer(5).setProperty("vp_name", "second");
+
+    lswap(doc, 2, 5, { noProp: true });
+
+    expect(doc.layer(2).lines.map((line) => Array.from(line))).toEqual([d, e, f]);
+    expect(doc.layer(5).lines.map((line) => Array.from(line))).toEqual([a, b, c]);
+    expect(doc.layer(2).property("vp_name")).toBe("first");
+    expect(doc.layer(5).property("vp_name")).toBe("second");
+  });
+
   it.each([
     { layer: "first", draw: 2, expectedFirst: [a, b, e, f], expectedSecond: [c, d] },
     { layer: "second", draw: 6, expectedFirst: [a, b, e], expectedSecond: [c, d, f] },
