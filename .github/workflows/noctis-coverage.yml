@@ -3,18 +3,22 @@ name: Noctis target coverage
 on:
   push:
     branches: [main, 'noctis/*']
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
   coverage:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           path: target
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -35,19 +39,26 @@ jobs:
 
   sonar:
     needs: coverage
-    # The standard free plan analyzes main only. All Noctis branches still run coverage.
-    if: github.ref == 'refs/heads/main' || vars.NOCTIS_SONAR_BRANCH_ANALYSIS == 'true'
+    # Free-plan PR analysis targets main; keep secrets away from external-fork PRs.
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+      || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || vars.NOCTIS_SONAR_BRANCH_ANALYSIS == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: target-lcov
           path: coverage
       - uses: SonarSource/sonarqube-scan-action@a31c9398be7ace6bbfaf30c0bd5d415f843d45e9 # v7.0.0
+        with:
+          args: >-
+            -Dsonar.scm.revision=${{ github.event.pull_request.head.sha || github.sha }}
+            -Dsonar.qualitygate.wait=true
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
