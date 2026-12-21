@@ -74,4 +74,40 @@ describe("splitdist", () => {
     expect(result.layer(2).property("vp_name")).toBe("contours");
     expect(result.layer(2).property("vp_pen_width")).toBe(2.5);
   });
+
+  it("keeps each split layer's name tied to its source when splitting multiple layers", () => {
+    const doc = new Document();
+    doc.setLayer(
+      3,
+      new LineCollection(
+        [
+          [0, 0, 10, 0],
+          [0, 1, 3, 1],
+        ],
+        { vp_name: "contours" }
+      )
+    );
+    doc.setLayer(
+      5,
+      new LineCollection(
+        [
+          [0, 2, 11, 2],
+          [0, 3, 2, 3],
+        ],
+        { vp_name: "hatching" }
+      )
+    );
+
+    const result = splitdist(doc, 10);
+
+    expect(linesByLayer(result)).toEqual({
+      1: [[0, 1, 3, 1]],
+      2: [[0, 3, 2, 3]],
+      3: [[0, 0, 10, 0]],
+      5: [[0, 2, 11, 2]],
+    });
+    expect(
+      Object.fromEntries([...result.layers].map(([id, layer]) => [id, layer.property("vp_name")]))
+    ).toEqual({ 1: "contours", 2: "hatching", 3: "contours", 5: "hatching" });
+  });
 });
