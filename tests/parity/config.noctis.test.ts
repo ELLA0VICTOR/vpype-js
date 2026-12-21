@@ -72,6 +72,23 @@ describe("loadConfig", () => {
     expect(getPenConfig("outlining")).toStrictEqual({ layers: [{ layer_id: 3, color: "black" }] });
   });
 
+  it("preserves pen configs when loading a command-only document", async () => {
+    const { getPenConfig, getPlotterConfig, loadConfig } = await import("../../src/config");
+
+    loadConfig({
+      pen_config: {
+        technical: { layers: [{ layer_id: 7, name: "Draft", color: "black", pen_width: "0.3mm" }] },
+      },
+    });
+    loadConfig({ command: { write: { default_hpgl_device: "hp7475a" } } });
+
+    expect(getPlotterConfig(null)?.name).toBe("hp7475a");
+    expect(getPenConfig("technical")).toStrictEqual({
+      layers: [{ layer_id: 7, name: "Draft", color: "black", pen_width: "0.3mm" }],
+    });
+    expect(getPenConfig("unconfigured")).toBeNull();
+  });
+
   it("retains an omitted write setting and overwrites an explicitly supplied one", async () => {
     const { getPlotterConfig, loadConfig } = await import("../../src/config");
 
