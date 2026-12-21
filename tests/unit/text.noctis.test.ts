@@ -41,6 +41,32 @@ describe("textBlock layout", () => {
     ]);
   });
 
+  it("keeps a fresh block independent of edits to an earlier render", async () => {
+    const font = await loadFont("futural");
+    // At size 32, the 18-unit underscore ends at the right edge of the block.
+    const options = { size: 32, align: "right" } as const;
+    const first = textBlock("_", 40, font, options);
+    expect(Array.from(first.at(0))).toEqual([22, 16, 40, 16]);
+
+    first.translate(3, -4);
+    const second = textBlock("_", 40, font, options);
+
+    expect(Array.from(first.at(0))).toEqual([25, 12, 43, 12]);
+    expect(Array.from(second.at(0))).toEqual([22, 16, 40, 16]);
+  });
+
+  it("preserves all three vertices of each stroke across a blank line", async () => {
+    const font = await loadFont("futural");
+    // At half the font's native height, '<' is 8 units wide and spans y=-4.5 to 4.5.
+    // The blank line leaves two 24-unit line advances between the strokes.
+    const block = textBlock("<\n\n<", 30, font, { size: 16, align: "right", lineSpacing: 1.5 });
+
+    expect(Array.from(block, (stroke) => Array.from(stroke))).toEqual([
+      [30, -4.5, 22, 0, 30, 4.5],
+      [30, 43.5, 22, 48, 30, 52.5],
+    ]);
+  });
+
   it("reports the unrecognized alignment value", async () => {
     const font = await loadFont("futural");
     // JavaScript callers can pass values outside the TypeScript union.
