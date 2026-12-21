@@ -4,6 +4,18 @@ import { dToSegments } from "../../src/svg/path";
 import { IDENTITY } from "../../src/svg/transform";
 
 describe("dToSegments", () => {
+  it.each(["", " \t\n"])("returns no segments for blank path data %j", (d) => {
+    expect(dToSegments(d, IDENTITY)).toStrictEqual([]);
+  });
+
+  it("expands relative smooth quadratics without changing coordinates under identity", () => {
+    expect(dToSegments("M 1.25 -2.5 q 2 4 4 0 t 4 0", IDENTITY)).toStrictEqual([
+      { type: "move", x: 1.25, y: -2.5 },
+      { type: "quad", x0: 1.25, y0: -2.5, cx: 3.25, cy: 1.5, x: 5.25, y: -2.5 },
+      { type: "quad", x0: 5.25, y0: -2.5, cx: 7.25, cy: -6.5, x: 9.25, y: -2.5 },
+    ]);
+  });
+
   it.each([
     [0, 5],
     [7, 0],
