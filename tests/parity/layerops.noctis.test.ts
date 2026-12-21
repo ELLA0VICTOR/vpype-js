@@ -53,6 +53,20 @@ describe("lcopy", () => {
     expect(Object.fromEntries(doc.layer(2).metadata)).toEqual(SOURCE_METADATA);
   });
 
+  it.each([{ dest: "new" as const }, { dest: 4 }])(
+    "leaves destination $dest absent when the only source has metadata but no paths",
+    ({ dest }) => {
+      const doc = new Document();
+      doc.setLayer(2, new LineCollection([], SOURCE_METADATA));
+
+      lcopy(doc, [2], dest);
+
+      expect(doc.ids()).toEqual([2]);
+      expect(paths(doc, 2)).toEqual([]);
+      expect(Object.fromEntries(doc.layer(2).metadata)).toEqual(SOURCE_METADATA);
+    }
+  );
+
   it("copies paths without changing destination metadata when noProp is set", () => {
     const doc = makeDoc();
 
