@@ -24,6 +24,35 @@ describe("lswap", () => {
   const e = [2, 2, 3, 3];
   const f = [4, 2, 5, 3];
 
+  it("rejects a missing second layer before drawing randomness for a probabilistic swap", () => {
+    const doc = new Document();
+    doc.add(new LineCollection([a, b]), 2);
+
+    setSeed(24);
+    const expectedNextDraw = random();
+    setSeed(24);
+
+    expect(() => lswap(doc, 2, 11, { prob: 1 })).toThrow(/^layer 11 does not exist$/);
+    expect(random()).toBe(expectedNextDraw);
+    expect(doc.ids()).toEqual([2]);
+    expect(doc.layer(2).lines.map((line) => Array.from(line))).toEqual([a, b]);
+  });
+
+  it("swaps paths but keeps metadata on the original layer IDs with noProp", () => {
+    const doc = new Document();
+    doc.add(new LineCollection([a, b]), 2);
+    doc.add(new LineCollection([d]), 5);
+    doc.layer(2).setProperty("vp_name", "first");
+    doc.layer(5).setProperty("vp_name", "second");
+
+    lswap(doc, 2, 5, { noProp: true });
+
+    expect(doc.layer(2).lines.map((line) => Array.from(line))).toEqual([d]);
+    expect(doc.layer(5).lines.map((line) => Array.from(line))).toEqual([a, b]);
+    expect(doc.layer(2).property("vp_name")).toBe("first");
+    expect(doc.layer(5).property("vp_name")).toBe("second");
+  });
+
   it.each([
     { layer: 2, tieAt: 1, expectedFirst: [a, c, e], expectedSecond: [b, d, f] },
     { layer: 5, tieAt: 4, expectedFirst: [c, e], expectedSecond: [a, b, d, f] },
