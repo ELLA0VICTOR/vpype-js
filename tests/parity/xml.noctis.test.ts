@@ -29,4 +29,12 @@ describe("parseSvgXml", () => {
       new Error("Root element is missing or invalid (line 1, column 1)\n  \n  ^\n")
     );
   });
+
+  it("rejects an XML prolog without a root element", () => {
+    const xml = '<?xml version="1.0"?>\n<!-- no root -->\n<?plotter units="mm"?>\n';
+
+    expect(() => parseSvgXml(xml)).toThrow(
+      new Error("Root element is missing or invalid (line 4, column 1)\n  \n  ^\n")
+    );
+  });
 });
