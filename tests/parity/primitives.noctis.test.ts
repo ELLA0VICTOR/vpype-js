@@ -32,6 +32,16 @@ describe("arc", () => {
     expect(Array.from(path.slice(4, 6))).toEqual([5, 0]);
   });
 
+  it("traces the left half of a translated ellipse from top to bottom", () => {
+    const path = arc(4, -3, 2, 1, 90, 270, 2);
+
+    // The half turn samples 90°, 135°, 180°, 225°, and 270°.
+    const diagonalX = 4 - Math.SQRT2;
+    expectCoordinates(path, [
+      4, -4, diagonalX, -3 - Math.SQRT1_2, 2, -3, diagonalX, -3 + Math.SQRT1_2, 4, -2,
+    ]);
+  });
+
   it("rejects equal angles with the exact error message", () => {
     expect(() => arc(0, 0, 2, 1, 90, 90, 2)).toThrow(
       /^start and stop angles must have different values$/
