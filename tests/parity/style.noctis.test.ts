@@ -15,4 +15,20 @@ describe("parseSvgLength", () => {
   it.each(cases)("converts %s to %s px", (input, expected) => {
     expect(parseSvgLength(input)).toBe(expected);
   });
+
+  const pixelCases: [string, number][] = [
+    ["12.5px", 12.5],
+    [" \t12.5px \n", 12.5],
+    ["1.25e2", 125],
+    ["+1.25e+2PX", 125],
+    ["2.5e-02px", 0.025],
+  ];
+
+  it.each(pixelCases)("parses %j as %s px", (input, expected) => {
+    expect(parseSvgLength(input)).toBe(expected);
+  });
+
+  it.each(["x12px", "12px!", "1.2.3px"])("rejects malformed length %j", (input) => {
+    expect(parseSvgLength(input)).toBeUndefined();
+  });
 });
