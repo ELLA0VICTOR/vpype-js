@@ -59,4 +59,26 @@ describe("rect corner radius normalization", () => {
       [64, 72], [56, 64],
     ]);
   });
+
+  // A positive radius sum equal to its side length would scale by 1.
+  // For a collapsed side, both radii are zero and must stay sharp, not be scaled by 0 / 0.
+  it("keeps the top and bottom corners sharp when the width is zero", () => {
+    expect(linePoints(rect(x, y, 0, 12, 0, 0, 0, 0, quantization))).toEqual([
+      [32, 64],
+      [32, 76],
+      [32, 76],
+      [32, 64],
+      [32, 64],
+    ]);
+  });
+
+  it("keeps the left and right corners sharp when the height is zero", () => {
+    expect(linePoints(rect(x, y, 12, 0, 0, 0, 0, 0, quantization))).toEqual([
+      [32, 64],
+      [32, 64],
+      [44, 64],
+      [44, 64],
+      [32, 64],
+    ]);
+  });
 });
